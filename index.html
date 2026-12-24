@@ -8847,8 +8847,8 @@ function mark(u,t,h){wr('mf_gu',u.uid);wr('mf_gt',String(t));wr('mf_gh',h);lastH
 wr('mc_acck',String(u.uid).replace(/[^A-Za-z0-9]/g,'').slice(0,16).toUpperCase());rm('mf_guest');rm('mf_lo');
 var n=String(u.displayName||String(u.email||'').split('@')[0]).split(' ')[0].toUpperCase().replace(/[<>&"]/g,'').slice(0,14);if(n)wr('mf_gl',JSON.stringify({n:n}))}
 function upload(u){var d=snap(),h=hash(d),t=Date.now();
-return db.ref('accounts/'+u.uid).update({t:t,e:u.email||'',n:u.displayName||'',d:d}).then(function(){mark(u,t,h);return true})}
-function fetchCloud(u){return db.ref('accounts/'+u.uid).once('value').then(function(s){return s.exists()?s.val():null})}
+return passo('GRAVAR',db.ref('accounts/'+u.uid).update({t:t,e:u.email||'',n:u.displayName||'',d:d})).then(function(){mark(u,t,h);return true})}
+function fetchCloud(u){return passo('LER',db.ref('accounts/'+u.uid).once('value')).then(function(s){return s.exists()?s.val():null})}
 function reloadSoon(){setTimeout(function(){try{(window.MFR||function(){location.reload()})()}catch(e){location.reload()}},350)}
 function dia500(){try{if(rd('mc_dia500')==='1')return;var h=JSON.parse(rd('mc_hud')||'null');if(h&&(+h.diamonds||0)>500){h.diamonds=500;wr('mc_hud',JSON.stringify(h))}wr('mc_dia500','1')}catch(e){}}
 function apply(u,c){applying=true;
@@ -8866,6 +8866,11 @@ if(c.t>lastT)return db.ref('accounts/'+u.uid+'/prev').set({t:c.t,d:c.d||{}}).the
 return upload(u).then(function(){return'ok-same'})}
 if(pristine()){apply(u,c);return'ok'}
 return'CONFLITO'})}
+function syncRetry(u,n){return sync(u).catch(function(e){
+if(n>=3||!/permission/i.test(String((e&&(e.message||e.code))||e)))throw e;
+if(n===1){try{db.goOffline();db.goOnline()}catch(x){}}
+return new Promise(function(r){setTimeout(r,1500)}).then(function(){return u.getIdToken(true)}).then(function(){return syncRetry(u,n+1)})})}
+function passo(nome,p){return p.catch(function(e){var x=new Error(nome+': '+((e&&(e.message||e.code))||e));if(e&&e.code)x.code=e.code;throw x})}
 window.__googleUser=function(){var u=auth&&auth.currentUser;if(u)return{uid:u.uid,email:u.email||'',name:u.displayName||''};
 if(rd('mf_local')==='1'&&rd('mc_acck')&&/^local:/.test(rd('mf_gu')||''))return{uid:rd('mf_gu'),email:rd('mf_gu').slice(6),name:'',local:true};return null};
 window.__googleLogin=function(){
@@ -8887,7 +8892,7 @@ busy=true;
 return sdk().then(authReady).then(function(){
 if(mode==='reset')return auth.sendPasswordResetEmail(em).then(function(){return'RESET'});
 var p=mode==='new'?auth.createUserWithEmailAndPassword(em,pw):auth.signInWithEmailAndPassword(em,pw);
-return p.then(function(r){return r.user}).then(sync)
+return p.then(function(r){return r.user}).then(function(u){return u.getIdToken(true).then(function(){return syncRetry(u,0)})})
 }).catch(errMsg).then(function(r){busy=false;return r})};
 function H(t){try{if(window.crypto&&crypto.subtle&&window.TextEncoder)return crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return('0'+x.toString(16)).slice(-2)}).join('')})}catch(e){}return Promise.resolve(hash(t))}
 window.__emailLocal=function(em,pw){
