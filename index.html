@@ -12,16 +12,28 @@ window.MF_FIREBASE={
   appId:"1:710830690706:web:15b2056488a9ffbf75f14b"
 };
 </script>
-<script data-mf id="mfProjeto">(function(){try{
-var L=localStorage,P=window.MF_FIREBASE.projectId;if(L.getItem('mf_proj')===P)return;
-Object.keys(L).forEach(function(k){if(/^(mc_|mf_|sb-)/.test(k))L.removeItem(k)});
-try{Object.keys(sessionStorage).forEach(function(k){if(/^(mc_|mf_|sb-)/.test(k))sessionStorage.removeItem(k)})}catch(e){}
-try{['firebaseLocalStorageDb','mfupd'].forEach(function(n){indexedDB.deleteDatabase(n)})}catch(e){}
-L.setItem('mf_proj',P)}catch(e){}})();</script>
 <script data-mf data-ac="0">window.mfCopy=function(t){t=String(t==null?'':t);try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).catch(function(){mfCopyFallback(t)});return}}catch(e){}mfCopyFallback(t)};
 function mfCopyFallback(t){try{var ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;top:-999px;left:-999px;opacity:0';document.body.appendChild(ta);ta.focus();ta.select();try{document.execCommand('copy')}catch(e){}ta.remove()}catch(e){}}
 if("serviceWorker"in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}</script>
 <meta charset="utf-8">
+<script id="mineZoneSupabaseClient" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script id="mineZoneSupabaseConfig">
+(function(){
+  'use strict';
+  var URL='https://netheiazockbzoeexmin.supabase.co';
+  var KEY='sb_publishable_LTCkKOn8ivC2gqTkO8TneQ_ICqWrzXn';
+  function start(){
+    if(!window.supabase || !window.supabase.createClient) return null;
+    if(!window.MZ_SUPABASE) window.MZ_SUPABASE=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+    return window.MZ_SUPABASE;
+  }
+  window.MZ_SUPABASE_URL=URL;
+  window.MZ_SUPABASE_KEY=KEY;
+  window.MZ_SUPABASE_READY=Promise.resolve().then(start);
+})();
+</script>
+
+
 <script data-mf data-ac="1" id="mfDiag">(function(){var box,n=0,list=[];function show(m){if(/ServiceWorker|ResizeObserver|Script error\.?$/i.test(m))return;if(list.indexOf(m)>=0)return;list.push(m);if(++n>6)return;
 try{if(!box){box=document.createElement('div');box.style.cssText='position:fixed;left:0;right:0;top:0;z-index:2147483647;background:#b00020;color:#fff;font:12px/1.35 monospace;padding:8px;white-space:pre-wrap;word-break:break-word;max-height:45vh;overflow:auto';box.onclick=function(){box.style.display='none'};(document.body||document.documentElement).appendChild(box)}
 box.style.display='block';box.textContent=(box.textContent?box.textContent+'\n':'ERRO DO JOGO (mande print):\n')+m}catch(e){}}
@@ -7209,7 +7221,7 @@ Object.keys(have).forEach(function(id){if(!/^\d{6,10}$/.test(id)||!A.fr.some(fun
 SOC.child('friends/'+id+'/'+ME).once('value').then(function(x){if(!x.exists())SOC.child('friends/'+id+'/'+ME).set({n:String(myName()||'JOGADOR').slice(0,24),t:Date.now()}).catch(function(){})}).catch(function(){})})}
 });
 var kickTry=function(n){if(window.__accKick){window.__accKick('SUA CONTA FOI REMOVIDA');return}if(n<20)setTimeout(function(){kickTry(n+1)},500)};
-
+try{fetch('https://us-central1-mine-fire-e20fc.cloudfunctions.net/registrarIp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:String(ME)})}).catch(function(){})}catch(e){}
 try{(function(){var done=0;function go(ip){if(done||!ip)return;done=1;var hs;try{hs=window.__mfSha('mfip|'+ip).slice(0,40)}catch(e){return}window.__ipH=hs;
 SOC.child('ips/'+ME).set({h:hs,t:Date.now()}).catch(function(){});
 SOC.child('ipbanned/'+hs).on('value',function(sn){var b=sn.exists()?window.__banInfo(sn.val()):null;
@@ -8880,11 +8892,7 @@ busy=true;
 return sdk().then(authReady).then(function(){
 if(mode==='reset')return auth.sendPasswordResetEmail(em).then(function(){return'RESET'});
 var p=mode==='new'?auth.createUserWithEmailAndPassword(em,pw):auth.signInWithEmailAndPassword(em,pw);
-if(mode==='new')p=p.then(function(r){wr('mf_novo',r.user.uid);return r},function(e){if(e&&e.code==='auth/email-already-in-use')return auth.signInWithEmailAndPassword(em,pw).catch(function(){throw e});throw e});
-return p.then(function(r){return r.user}).then(function(u){return u.getIdToken(true).then(function(){return syncRetry(u,0)}).then(function(r){rm('mf_novo');return r},function(e){
-if(rd('mf_novo')!==u.uid)throw e;
-try{console.warn('conta criada, nuvem falhou',e&&e.message)}catch(x){}
-mark(u,0,'');return'ok-linked'})})
+return p.then(function(r){return r.user}).then(function(u){return u.getIdToken(true).then(function(){return syncRetry(u,0)})})
 }).catch(errMsg).then(function(r){busy=false;return r})};
 function H(t){try{if(window.crypto&&crypto.subtle&&window.TextEncoder)return crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return('0'+x.toString(16)).slice(-2)}).join('')})}catch(e){}return Promise.resolve(hash(t))}
 window.__emailLocal=function(em,pw){
@@ -8927,19 +8935,20 @@ q('em-sw').onclick=function(){setMode(cur==='in'?'new':'in')};
 setMode(cur);
 var lt=null;
 function lock(sec,keep){var bs=[q('em-in'),q('em-new'),q('em-rs')],t0=Date.now()+sec*1000;
+if(!keep){try{wr('mf_em_lock',String(t0))}catch(e){}}
 bs.forEach(function(b){b.disabled=true;b.style.opacity='.5'});
 if(lt)clearInterval(lt);
 function tk(){var l=Math.ceil((t0-Date.now())/1000);
 if(l<=0){clearInterval(lt);lt=null;try{rm('mf_em_lock')}catch(e){}bs.forEach(function(b){b.disabled=false;b.style.opacity=''});m.style.color='#ffc107';m.textContent='JÁ PODE TENTAR DE NOVO';return}
 m.style.color='#ff7a7a';m.textContent='MUITAS TENTATIVAS. AGUARDE '+l+'S'}
 tk();lt=setInterval(tk,500)}
-rm('mf_em_lock');
+try{rm('mf_em_lock')}catch(e){}
 function res(r){
 if(r==='ok'){m.style.color='#ffc107';m.textContent='CONTA CARREGADA! ENTRANDO…'}
 else if(r==='ok-linked'||r==='ok-same'){o.remove();if(done)done()}
 else if(r==='RESET'){m.style.color='#3ddc84';m.textContent='ENVIAMOS UM LINK PARA REDEFINIR A SENHA NO SEU E-MAIL'}
 else if(r==='CONFLITO'){ask=1;q('em-in').style.display='';q('em-new').style.display='none';q('em-in').textContent='CONFIRMAR TROCA';m.style.color='#ffc107';m.textContent='ESSA CONTA JÁ TEM PROGRESSO SALVO. TOQUE EM CONFIRMAR PARA TRAZER ELA (O DESTE APARELHO FICA GUARDADO EM BACKUP).'}
-else{if(/^MUITAS TENTATIVAS/.test(r)){lock(30);return}m.style.color='#ff7a7a';m.textContent=r;if(/^NÃO CONSEGUI CONECTAR|^SEM INTERNET/.test(r)){q('em-loc').style.display='block';m.textContent=r+'. OU TOQUE EM "SALVAR SÓ NESTE APARELHO": A CONTA FICA SÓ AQUI, NÃO VAI PARA O SERVIDOR.'}}}
+else{if(/^MUITAS TENTATIVAS/.test(r)){m.style.color='#ff7a7a';m.textContent='O SERVIDOR BLOQUEOU AS TENTATIVAS POR ENQUANTO. PODE LEVAR ALGUMAS HORAS. TENTE MAIS TARDE OU EM OUTRA REDE.';return}m.style.color='#ff7a7a';m.textContent=r;if(/^NÃO CONSEGUI CONECTAR|^SEM INTERNET/.test(r)){q('em-loc').style.display='block';m.textContent=r+'. OU TOQUE EM "SALVAR SÓ NESTE APARELHO": A CONTA FICA SÓ AQUI, NÃO VAI PARA O SERVIDOR.'}}}
 function go(mode){if(lt)return;ask=0;q('em-in').textContent='ENTRAR';m.style.color='#ffc107';m.textContent=mode==='reset'?'ENVIANDO…':'CONECTANDO…';window.__emailLogin(q('em-e').value,q('em-p').value,mode).then(res)}
 q('em-x').onclick=function(){if(lt){clearInterval(lt);lt=null}o.remove()};
 q('em-in').onclick=function(){if(ask){ask=0;m.textContent='TROCANDO DE CONTA…';window.__googleSwitch().then(res)}else go('in')};
@@ -9252,6 +9261,24 @@ b.addEventListener('click',function(ev){ev.stopPropagation();ev.preventDefault()
 document.body.appendChild(b)}
 if(document.body)mkM();else document.addEventListener('DOMContentLoaded',mkM);
 })();</script>
+
+<script id="mineZoneSupabaseAdapter">
+(function(){
+  'use strict';
+  var ready=window.MZ_SUPABASE_READY||Promise.resolve(null);
+  function db(){return ready.then(function(s){if(!s)throw new Error('Supabase não carregou');return s})}
+  function user(){return db().then(function(s){return s.auth.getUser()}).then(function(r){return r.data&&r.data.user||null})}
+  function cleanName(n){return String(n||'Jogador').trim().replace(/[^a-zA-Z0-9_ ]/g,'').slice(0,32)||'Jogador'}
+  function fail(r){if(r&&r.error)throw r.error;return r}
+  function profile(){return user().then(function(u){if(!u)return null;return db().then(function(s){return s.from('profiles').select('*').eq('id',u.id).maybeSingle()}).then(fail).then(function(r){return r.data||null})})}
+  function auth(){return {getUser:user,getSession:function(){return db().then(function(s){return s.auth.getSession()})},signIn:function(email,password){return db().then(function(s){return s.auth.signInWithPassword({email:String(email).trim(),password:password})}).then(fail)},signUp:function(email,password,name){return db().then(function(s){return s.auth.signUp({email:String(email).trim(),password:password,options:{data:{username:String(email).split('@')[0],display_name:cleanName(name)}}})}).then(fail)},signOut:function(){return db().then(function(s){return s.auth.signOut()}).then(fail)},onChange:function(fn){return db().then(function(s){return s.auth.onAuthStateChange(fn)})},profile:profile}}
+  function rooms(){return {list:function(){return db().then(function(s){return s.from('game_rooms').select('*').eq('status','lobby').order('created_at',{ascending:false})}).then(fail)},create:function(code,max,state){return user().then(function(u){if(!u)throw new Error('Faça login primeiro');return db().then(function(s){return s.from('game_rooms').insert({room_code:String(code).toUpperCase(),host_id:u.id,max_players:Math.max(2,Math.min(100,+max||16)),game_state:state||{}}).select().single()}).then(fail)})},join:function(roomId,name,state){return user().then(function(u){if(!u)throw new Error('Faça login primeiro');return db().then(function(s){return s.from('game_players').upsert({room_id:roomId,player_id:u.id,player_name:cleanName(name),player_state:state||{},last_seen_at:new Date().toISOString()},{onConflict:'room_id,player_id'}).select().single()}).then(fail)})},leave:function(roomId){return user().then(function(u){if(!u)return null;return db().then(function(s){return s.from('game_players').delete().eq('room_id',roomId).eq('player_id',u.id)}).then(fail)})},updatePlayer:function(roomId,state,ready){return user().then(function(u){if(!u)throw new Error('Faça login primeiro');var patch={player_state:state||{},last_seen_at:new Date().toISOString()};if(typeof ready==='boolean')patch.is_ready=ready;return db().then(function(s){return s.from('game_players').update(patch).eq('room_id',roomId).eq('player_id',u.id)}).then(fail)})},updateState:function(roomId,state,status){return db().then(function(s){var patch={game_state:state||{}};if(status)patch.status=status;return s.from('game_rooms').update(patch).eq('id',roomId)}).then(fail)}}}
+  function events(){return {send:function(roomId,type,payload){return user().then(function(u){if(!u)throw new Error('Faça login primeiro');return db().then(function(s){return s.from('game_events').insert({room_id:roomId,player_id:u.id,event_type:String(type).slice(0,64),payload:payload||{}}).select().single()}).then(fail)})},recent:function(roomId){return db().then(function(s){return s.from('game_events').select('*').eq('room_id',roomId).order('created_at',{ascending:false}).limit(100)}).then(fail)},watch:function(roomId,fn){return db().then(function(s){var ch=s.channel('mine-zone-events-'+roomId).on('postgres_changes',{event:'INSERT',schema:'public',table:'game_events',filter:'room_id=eq.'+roomId},function(p){fn(p.new,p)}).subscribe();return ch})}}}
+  function chat(){return {send:function(roomId,message){return user().then(function(u){if(!u)throw new Error('Faça login primeiro');var m=String(message||'').trim().slice(0,500);if(!m)throw new Error('Mensagem vazia');return db().then(function(s){return s.from('chat_messages').insert({room_id:roomId,player_id:u.id,message:m}).select().single()}).then(fail)})},recent:function(roomId){return db().then(function(s){return s.from('chat_messages').select('*').eq('room_id',roomId).order('created_at',{ascending:true}).limit(100)}).then(fail)},watch:function(roomId,fn){return db().then(function(s){var ch=s.channel('mine-zone-chat-'+roomId).on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_messages',filter:'room_id=eq.'+roomId},function(p){fn(p.new,p)}).subscribe();return ch})}}}
+  function storage(){return {upload:function(bucket,path,file){return db().then(function(s){return s.storage.from(bucket).upload(path,file,{upsert:true})}).then(fail)},url:function(bucket,path){return db().then(function(s){return s.storage.from(bucket).getPublicUrl(path)}).then(function(r){return r.data&&r.data.publicUrl})}}}
+  window.MZSupabase={ready:ready,auth:auth(),profile:profile,rooms:rooms(),events:events(),chat:chat(),storage:storage(),client:function(){return db()}};
+})();
+</script>
 
 <script data-mf data-ac="46" id="mfInboxWatch">(function(){
 var bound='',ref=null,fn=null;
