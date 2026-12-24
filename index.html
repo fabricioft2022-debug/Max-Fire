@@ -8857,7 +8857,10 @@ reloadSoon()}
 function pristine(){return!rd('mc_nome')&&!rd('mc_xp')}
 function sync(u){
 return fetchCloud(u).then(function(c){
-if(!c)return upload(u).then(function(){return'ok-linked'});
+if(!c){var pv=rd('mf_gu');
+if(pv&&pv!==u.uid&&!/^local:/.test(pv)){var bk=snap();wr('mf_bkp',JSON.stringify({t:Date.now(),d:bk}));applying=true;keys().forEach(rm);
+return upload(u).then(function(){reloadSoon();return'ok'},function(e){Object.keys(bk).forEach(function(k){wr(k,bk[k])});applying=false;throw e})}
+return upload(u).then(function(){return'ok-linked'})}
 if(rd('mf_gu')===u.uid){
 var lastT=+rd('mf_gt')||0;
 if(c.t>lastT&&unchanged()){apply(u,c);return'ok'}
@@ -8865,6 +8868,7 @@ psKeep((c.d||{}).mf_pass);psKeep((c.d||{}).mf_pass2,'mf_pass2');psKeep((c.d||{})
 if(c.t>lastT)return db.ref('accounts/'+u.uid+'/prev').set({t:c.t,d:c.d||{}}).then(function(){return upload(u)}).then(function(){return'ok-same'});
 return upload(u).then(function(){return'ok-same'})}
 if(pristine()){apply(u,c);return'ok'}
+var ant=rd('mf_gu');if(ant&&!/^local:/.test(ant)){wr('mf_bkp',JSON.stringify({t:Date.now(),d:snap()}));apply(u,c);return'ok'}
 return'CONFLITO'})}
 function syncRetry(u,n){return sync(u).catch(function(e){
 if(n>=3||!/permission/i.test(String((e&&(e.message||e.code))||e)))throw e;
