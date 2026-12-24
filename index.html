@@ -8871,14 +8871,14 @@ if(n>=3||!/permission/i.test(String((e&&(e.message||e.code))||e)))throw e;
 if(n===1){try{db.goOffline();db.goOnline()}catch(x){}}
 return new Promise(function(r){setTimeout(r,1500)}).then(function(){return u.getIdToken(true)}).then(function(){return syncRetry(u,n+1)})})}
 function passo(nome,p){return p.catch(function(e){var x=new Error(nome+': '+((e&&(e.message||e.code))||e));if(e&&e.code)x.code=e.code;throw x})}
-window.__googleUser=function(){var u=auth&&auth.currentUser;if(u)return{uid:u.uid,email:u.email||'',name:u.displayName||''};
+window.__googleUser=function(){var u=auth&&auth.currentUser;if(u&&!u.isAnonymous)return{uid:u.uid,email:u.email||'',name:u.displayName||''};
 if(rd('mf_local')==='1'&&rd('mc_acck')&&/^local:/.test(rd('mf_gu')||''))return{uid:rd('mf_gu'),email:rd('mf_gu').slice(6),name:'',local:true};return null};
 window.__googleLogin=function(){
 if(busy)return Promise.resolve('AGUARDE…');
 if(!/^https?:$/.test(location.protocol))return Promise.resolve('ABRA O JOGO PELO ENDEREÇO https:// DO SITE');
 busy=true;
 return sdk().then(authReady).then(function(){
-var u=auth.currentUser;if(u&&rd('mf_lo')!=='1')return sync(u);return'SEM_SESSAO'
+var u=auth.currentUser;if(u&&!u.isAnonymous&&rd('mf_lo')!=='1')return sync(u);return'SEM_SESSAO'
 }).catch(errMsg).then(function(r){busy=false;return r})};
 window.__nameToEm=function(v){v=String(v||'').trim();if(v.indexOf('@')>=0)return v;var n=v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9_.-]/g,'');return n?n+'@minezone.app':''};
 window.__emailLogin=function(em,pw,mode){
@@ -8891,7 +8891,8 @@ if(mode!=='reset'&&pw.length<6)return Promise.resolve('A SENHA PRECISA TER PELO 
 busy=true;
 return sdk().then(authReady).then(function(){
 if(mode==='reset')return auth.sendPasswordResetEmail(em).then(function(){return'RESET'});
-var p=mode==='new'?auth.createUserWithEmailAndPassword(em,pw):auth.signInWithEmailAndPassword(em,pw);
+var an=auth.currentUser;
+var p=mode==='new'?(an&&an.isAnonymous?an.linkWithCredential(firebase.auth.EmailAuthProvider.credential(em,pw)):auth.createUserWithEmailAndPassword(em,pw)):auth.signInWithEmailAndPassword(em,pw);
 return p.then(function(r){return r.user}).then(function(u){return u.getIdToken(true).then(function(){return syncRetry(u,0)})})
 }).catch(errMsg).then(function(r){busy=false;return r})};
 function H(t){try{if(window.crypto&&crypto.subtle&&window.TextEncoder)return crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return('0'+x.toString(16)).slice(-2)}).join('')})}catch(e){}return Promise.resolve(hash(t))}
@@ -8971,7 +8972,8 @@ if(/^https?:$/.test(location.protocol)){
 sdk().then(function(){
 auth.onAuthStateChanged(function(u){
 if(!u)return;
-if(rd('mf_lo')==='1'){auth.signOut();return}
+if(u.isAnonymous)return;
+if(rd('mf_lo')==='1'){if(!busy)auth.signOut();return}
 if(rd('mf_gu')!==u.uid)return;
 fetchCloud(u).then(function(c){if(!c)return;var lastT=+rd('mf_gt')||0;
 if(c.t>lastT&&unchanged())apply(u,c);else{psKeep((c.d||{}).mf_pass);psKeep((c.d||{}).mf_pass2,'mf_pass2');psKeep((c.d||{}).mf_emb1,'mf_emb1');psKeep((c.d||{}).mf_pass3,'mf_pass3')}}).catch(function(){})})
