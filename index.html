@@ -8900,6 +8900,7 @@ if(c==='auth/unauthorized-domain')return'ESTE ENDEREÇO NÃO ESTÁ AUTORIZADO NO
 if(c==='auth/operation-not-allowed')return'ESTE TIPO DE LOGIN NÃO ESTÁ ATIVADO NO FIREBASE';
 if(c==='auth/network-request-failed'||m==='net'){if(navigator.onLine===false)return'SEM INTERNET. TENTE DE NOVO';return'NÃO CONSEGUI CONECTAR AO SERVIDOR. ABRA O JOGO PELO ENDEREÇO https:// DO SEU SITE (NÃO PELA PRÉVIA DO ARQUIVO) E CONFIRA SE O LOGIN POR SENHA ESTÁ ATIVADO NO FIREBASE'}
 if(c==='auth/operation-not-supported-in-this-environment'||c==='auth/web-storage-unsupported')return'ESTE NAVEGADOR NÃO SUPORTA O LOGIN. ABRA NO CHROME';
+if(c==='mf/sem-progresso')return'ESTE E-MAIL NÃO ESTÁ LIGADO À SUA CONTA DO JOGO. ENTRE COM O NOME DA CONTA E A SENHA ANTIGA E VINCULE O E-MAIL';
 if(c==='auth/invalid-email')return'E-MAIL INVÁLIDO';
 if(c==='auth/user-not-found')return'NÃO EXISTE CONTA COM ESTE NOME. TOQUE EM "AINDA NÃO TEM CONTA? CRIAR CONTA"';
 if(c==='auth/wrong-password'||c==='auth/invalid-credential'||c==='auth/invalid-login-credentials')return'NOME DA CONTA OU SENHA INCORRETOS. SE AINDA NÃO TEM CONTA, TOQUE EM CRIAR CONTA';
@@ -8970,7 +8971,10 @@ return p.then(function(r){return r.user}).then(function(u){
 var semMail=/@minezone\.app$/i.test(u.email||'');
 if(!semMail){rm('mf_mailpend');rm('mf_mailerr');return u}
 if(!mail)return u;
-return sendLink(u,mail,nm).catch(function(){}).then(function(){return u})}).then(function(u){return u.getIdToken(true).then(function(){return syncRetry(u,0)})})
+return sendLink(u,mail,nm).catch(function(){}).then(function(){return u})}).then(function(u){
+// login por e-mail sem progresso salvo: não cria conta zerada
+if(mode==='new'||/@minezone\.app$/i.test(u.email||''))return u;
+return fetchCloud(u).then(function(c){if(c)return u;return auth.signOut().then(function(){throw{code:'mf/sem-progresso'}})})}).then(function(u){return u.getIdToken(true).then(function(){return syncRetry(u,0)})})
 }).catch(errMsg).then(function(r){busy=false;return r})};
 function H(t){try{if(window.crypto&&crypto.subtle&&window.TextEncoder)return crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return('0'+x.toString(16)).slice(-2)}).join('')})}catch(e){}return Promise.resolve(hash(t))}
 function realMail(v){return/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']{2,}$/.test(v)&&!/@minezone\.app$/i.test(v)}
