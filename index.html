@@ -2224,7 +2224,7 @@ o.innerHTML='<div style="background:#16161e;border:4px solid #5c5a6a;padding:18p
 document.body.appendChild(o);
 ['pointerdown','pointermove','pointerup','touchstart','touchend','click'].forEach(n=>o.addEventListener(n,e=>e.stopPropagation()));
 const q=i=>o.querySelector('#'+i),fmt=k=>k.replace(/(.{4})(?=.)/g,'$1-');let gAsk=0;
-const paint=()=>{const u=window.__googleUser&&window.__googleUser();q('ac-s').textContent=u?((u.local?'✔ SALVO SÓ NESTE APARELHO · ':'✔ SALVO NA NUVEM · ')+String(u.email||u.name||'CONTA').replace(/@minezone\.app$/,'').toUpperCase()):'AINDA NÃO CONECTADO';q('ac-e').textContent=u?'TROCAR DE CONTA':'ENTRAR NA CONTA';q('ac-n').style.display=u?'none':''};
+const paint=()=>{const u=window.__googleUser&&window.__googleUser();q('ac-s').textContent=u?((u.local?'✔ SALVO SÓ NESTE APARELHO · ':'✔ SALVO NA NUVEM · ')+String(u.email||u.name||'CONTA').replace(/@minezone\.app$/,'').toUpperCase()):'AINDA NÃO CONECTADO';q('ac-e').textContent=u?'TROCAR DE CONTA':'ENTRAR NA CONTA';q('ac-n').style.display=u?'none':'';q('ac-v').style.display=u&&!u.local&&u.email&&!/@minezone\.app$/i.test(u.email)?'none':''};
 q('ac-v').onclick=()=>{const t=window.__linkEmail?window.__linkEmail():'AGUARDE E TENTE DE NOVO';q('ac-m').style.color='#ffc107';q('ac-m').textContent=t||''};
 $('c-acc').onclick=()=>{closeCfg();q('ac-m').textContent='';paint();o.style.display='flex'};
 q('ac-x').onclick=()=>{o.style.display='none'};
@@ -8909,7 +8909,7 @@ if(c==='auth/too-many-requests')return'MUITAS TENTATIVAS. AGUARDE UM POUCO';
 if(/PERMISSION_DENIED/i.test(m)||/permission/i.test(c))return'SEM PERMISSÃO NO BANCO. CONFIRA AS REGRAS DO FIREBASE ('+String(m||c).slice(0,60)+')';
 return'ERRO, TENTE DE NOVO'+(c?' ('+c+')':m?' ('+String(m).slice(0,60)+')':'')}
 function mark(u,t,h){wr('mf_gu',u.uid);wr('mf_gt',String(t));wr('mf_gh',h);lastH=h;
-wr('mc_acck',String(u.uid).replace(/[^A-Za-z0-9]/g,'').slice(0,16).toUpperCase());rm('mf_guest');rm('mf_lo');rm('mf_gst');
+wr('mc_acck',String(u.uid).replace(/[^A-Za-z0-9]/g,'').slice(0,16).toUpperCase());rm('mf_guest');rm('mf_lo');rm('mf_gst');wr('mf_relog','1');
 var n=String(u.displayName||String(u.email||'').split('@')[0]).split(' ')[0].toUpperCase().replace(/[<>&"]/g,'').slice(0,14);if(n)wr('mf_gl',JSON.stringify({n:n}))}
 function upload(u){var d=snap(),h=hash(d),t=Date.now();
 return passo('GRAVAR',db.ref('accounts/'+u.uid).update({t:t,e:u.email||'',n:u.displayName||'',d:d})).then(function(){mark(u,t,h);return true})}
@@ -8992,7 +8992,7 @@ b.disabled=true;say2(o,'ENVIANDO…',1);
 sdk().then(function(){return auth.sendPasswordResetEmail(em)}).then(function(){say2(o,'SE ESSE E-MAIL ESTIVER VINCULADO A UMA CONTA, O LINK VAI CHEGAR. OLHE TAMBÉM O SPAM.',1)},function(e){say2(o,errMsg(e))}).then(function(){setTimeout(function(){b.disabled=false},30000)})}};
 function linkErr(e){var c=(e&&e.code)||'';return c==='auth/email-already-in-use'?'ESSE E-MAIL JÁ ESTÁ EM OUTRA CONTA. USE OUTRO E-MAIL':errMsg(e)}
 function sendLink(u,mail,nome){warned=false;
-return u.updateProfile({displayName:u.displayName||nome}).then(function(){return u.verifyBeforeUpdateEmail(mail)}).then(function(){wr('mf_mailpend',mail);rm('mf_mailerr')},function(e){rm('mf_mailpend');wr('mf_mailerr',linkErr(e));throw e})}
+return u.updateProfile({displayName:u.displayName||nome}).then(function(){return u.verifyBeforeUpdateEmail(mail)}).then(function(){wr('mf_mailpend',mail);wr('mf_mailok_'+u.uid,'1');rm('mf_mailerr')},function(e){rm('mf_mailpend');wr('mf_mailerr',linkErr(e));throw e})}
 window.__linkEmail=function(){var u=auth&&auth.currentUser;
 if(!u||u.isAnonymous||rd('mf_gu')!==u.uid)return'ENTRE NA SUA CONTA PRIMEIRO';
 if(!/@minezone\.app$/i.test(u.email||''))return'SUA CONTA JÁ TEM E-MAIL: '+u.email;
@@ -9008,7 +9008,7 @@ if(!realMail(em)){say2(o,'DIGITE UM E-MAIL VÁLIDO');return}
 if(!pw){say2(o,'DIGITE A SENHA DA CONTA');return}
 b.disabled=true;say2(o,'ENVIANDO…',1);
 var nome=u.displayName||String(u.email).split('@')[0];
-u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,pw)).then(function(){return sendLink(u,em,nome)}).then(function(){warned=true;say2(o,'LINK ENVIADO PARA '+em+'. ABRA O E-MAIL (OLHE O SPAM) E TOQUE NO LINK. SE NÃO CHEGAR EM 10 MINUTOS, ESSE E-MAIL PODE JÁ ESTAR EM OUTRA CONTA: USE OUTRO.',1)},function(e){b.disabled=false;warned=true;say2(o,/wrong-password|invalid-credential|invalid-login/.test(e.code||'')?'SENHA INCORRETA':linkErr(e))})}}
+u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,pw)).then(function(){return sendLink(u,em,nome)}).then(function(){warned=true;say2(o,'LINK ENVIADO PARA '+em+'. ABRA O E-MAIL (OLHE O SPAM) E TOQUE NO LINK. SE NÃO CHEGAR EM 10 MINUTOS, ESSE E-MAIL PROVAVELMENTE JÁ ESTÁ EM OUTRA CONTA: USE OUTRO E-MAIL.',1)},function(e){b.disabled=false;warned=true;say2(o,/wrong-password|invalid-credential|invalid-login/.test(e.code||'')?'SENHA INCORRETA':linkErr(e))})}}
 var warned=false,checking=false;
 function mailWatch(){
 var u=auth&&auth.currentUser;
@@ -9017,7 +9017,7 @@ if(!u||u.isAnonymous||busy||applying||checking||rd('mf_gu')!==u.uid||rd('mf_lo')
 if(!/@minezone\.app$/i.test(u.email||'')){rm('mf_mailpend');return}
 if(rd('mf_mailpend')){checking=true;u.reload().then(function(){checking=false},function(e){checking=false;
 if(/token-expired|user-token|invalid-user-token/.test(e.code||'')){rm('mf_mailpend');window.__emailUI(function(){},'in');var m=document.querySelector('#mfEmail #em-m');if(m){m.style.color='#3ddc84';m.textContent='E-MAIL CONFIRMADO! ENTRE DE NOVO COM NOME, E-MAIL E SENHA'}}})}
-if(warned||window.__gst!=='lobby'||document.getElementById('gate')&&document.getElementById('gate').offsetParent!==null||document.getElementById('mfEmail'))return;
+if(warned||rd('mf_mailok_'+u.uid)==='1'||rd('mf_mailpend')||window.__gst!=='lobby'||document.getElementById('gate')&&document.getElementById('gate').offsetParent!==null||document.getElementById('mfEmail'))return;
 warned=true;linkUI()}
 setInterval(mailWatch,5000);
 window.__emailLocal=function(em,pw){
@@ -9102,6 +9102,8 @@ if(!u)return;
 if(u.isAnonymous)return;
 if(rd('mf_lo')==='1'){if(!busy)auth.signOut();return}
 if(rd('mf_gu')!==u.uid)return;
+if(rd('mf_relog')!=='1'&&(u.providerData||[]).some(function(p){return p.providerId==='password'})){
+fetchCloud(u).then(function(c){if(c&&c.t>(+rd('mf_gt')||0)&&unchanged()){wr('mf_lo','1');rm('mc_acck');return auth.signOut()}return window.__accBackup('logout')}).then(function(){wr('mf_relog','1');rm('mf_mailpend');rm('mf_mailerr');reloadSoon()}).catch(function(){});return}
 fetchCloud(u).then(function(c){if(!c)return;var lastT=+rd('mf_gt')||0;
 if(c.t>lastT&&unchanged())apply(u,c);else{psKeep((c.d||{}).mf_pass);psKeep((c.d||{}).mf_pass2,'mf_pass2');psKeep((c.d||{}).mf_emb1,'mf_emb1');psKeep((c.d||{}).mf_pass3,'mf_pass3')}}).catch(function(){})})
 }).catch(function(){})}
